@@ -11,12 +11,16 @@ the non-interactive steps for you.
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__, launcher
 
 EXIT_CONFIG = 2
+#: Verbs the 3.x command accepted.  Each one is answered with the command that
+#: replaced it, or delegated when the new command is a straight rename.
+LEGACY_VERBS = frozenset({"serve", "config", "logs", "update", "models"})
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -115,9 +119,121 @@ def _delegate(argv: list[str]) -> int:
     return subprocess.call(argv)
 
 
+def _retired(message: str) -> int:
+    """Print the replacement for a command the 3.x CLI no longer has."""
+    print(message, flush=True)
+    return 0
+
+
+def _need_extension() -> int | None:
+    """Return an error code when the Argo extension is missing, else ``None``."""
+    if launcher.extension_installed():
+        return None
+    return launcher.fail(
+        "The Argo extension is not installed; run:\n  "
+        + " ".join(launcher.install_argv(launcher.EXT_INDEX_URL))
+    )
+
+
+def _legacy_config(rest: list[str]) -> int:
+    """Answer ``argo-proxy config ...`` with its ``llm-rosetta`` replacement."""
+    sub = rest[0] if rest else "show"
+    tail = rest[1:]
+
+    if sub == "init":
+        missing = _need_extension()
+        return (
+            missing
+            if missing is not None
+            else _delegate(
+                [*launcher.llm_rosetta_command(), launcher.EXT_ID, "init", *tail]
+            )
+        )
+    if sub == "migrate":
+        missing = _need_extension()
+        return (
+            missing
+            if missing is not None
+            else _delegate(
+                [*launcher.llm_rosetta_command(), launcher.EXT_ID, "migrate", *tail]
+            )
+        )
+    if sub in ("show", "edit"):
+        missing = _need_extension()
+        config = (
+            Path(tail[0]).expanduser() if tail else launcher.default_gateway_config()
+        )
+        return (
+            missing
+            if missing is not None
+            else _delegate(
+                launcher.config_argv(config, show=sub == "show", edit=sub == "edit")
+            )
+        )
+    if sub == "list":
+        lines = ["Legacy files are read by `llm-rosetta argo migrate`:"]
+        lines += [f"  {name}" for name in launcher.LEGACY_NAMES]
+        lines += [
+            "",
+            f"The gateway config is {launcher.default_gateway_config()}.",
+            "  llm-rosetta argo config --path",
+        ]
+        return _retired("\n".join(lines))
+    if sub == "validate":
+        return _retired(
+            "There is no separate validator: the gateway validates the document "
+            "when it loads it.\n  llm-rosetta gateway serve --config "
+            f'"{launcher.default_gateway_config()}"\n'
+            "Provider connectivity is the admin panel's Test action."
+        )
+    if sub == "env":
+        return _retired(
+            "The prod/dev/test switch is gone: each provider carries its own "
+            "base_url.\nSet it with `llm-rosetta argo init --base-url ...` or edit "
+            "the generated config."
+        )
+    return _retired(
+        f"`argo-proxy config {sub}` is retired. Use `llm-rosetta argo config` "
+        "(show/edit/path), `llm-rosetta argo init`, or `llm-rosetta argo migrate`."
+    )
+
+
+def _legacy(argv: list[str]) -> int:
+    """Answer a 3.x subcommand that is not part of the signpost's own parser."""
+    verb = argv[0]
+    rest = argv[1:]
+    if verb == "serve":
+        print(
+            "`argo-proxy serve` is retired; the proxy is llm-rosetta-gateway.",
+            file=sys.stderr,
+        )
+        return main(rest)
+    if verb == "config":
+        return _legacy_config(rest)
+    if verb == "logs":
+        return _retired(
+            "Gateway logs live under the server data directory and in the admin "
+            "panel's Logs view; the old `logs collect` bundle is gone."
+        )
+    if verb == "models":
+        return _retired(
+            "Ask the running gateway: `GET /v1/models`, or use Fetch models in "
+            "the admin panel."
+        )
+    if verb == "update":
+        return _retired(
+            "Update with pip:\n  pip install -U 'llm-rosetta[gateway] argo-proxy'\n"
+            "  llm-rosetta ext update"
+        )
+    raise AssertionError(f"unhandled legacy verb {verb!r}")  # pragma: no cover
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Print the migration guide, or run it with ``--run``."""
-    args = build_parser().parse_args(argv)
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] in LEGACY_VERBS:
+        return _legacy(arguments)
+    args = build_parser().parse_args(arguments)
     config = _output_path(args)
     legacy = launcher.find_legacy_config(args.config)
 

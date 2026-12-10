@@ -91,3 +91,69 @@ def test_run_delegates_with_the_tunnel_flags(
     assert seen["host"] == "127.0.0.1"
     assert seen["port"] == 44497
     assert seen["no_tunnel"] is True
+
+
+# ── the 3.x subcommands ──
+
+
+def test_serve_prints_the_guide_instead_of_treating_serve_as_a_path(
+    legacy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert cli.main(["serve"]) == 0
+
+    captured = capsys.readouterr()
+    assert "gateway serve" in captured.out
+    assert "retired" in captured.err
+
+
+def test_config_init_delegates_to_argo_init(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(launcher, "extension_installed", lambda: True)
+    monkeypatch.setattr(cli, "_delegate", lambda argv: calls.append(argv) or 0)
+
+    assert cli.main(["config", "init", "--user", "me"]) == 0
+    assert calls[0][-3:] == ["init", "--user", "me"]
+
+
+def test_config_init_without_the_extension_names_the_install(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(launcher, "extension_installed", lambda: False)
+
+    assert cli.main(["config", "init"]) == cli.EXIT_CONFIG
+    assert "ext install argo" in capsys.readouterr().err
+
+
+def test_config_show_and_migrate_delegate_to_the_extension(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(launcher, "extension_installed", lambda: True)
+    monkeypatch.setattr(cli, "_delegate", lambda argv: calls.append(argv) or 0)
+
+    assert cli.main(["config", "show"]) == 0
+    assert "--show" in calls[0] and "config" in calls[0]
+
+    assert cli.main(["config", "migrate", "old.yaml"]) == 0
+    assert calls[1][-2:] == ["migrate", "old.yaml"]
+
+
+def test_config_env_explains_the_base_url_replacement(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert cli.main(["config", "env", "prod"]) == 0
+    assert "base_url" in capsys.readouterr().out
+
+
+def test_the_remaining_verbs_name_the_new_home(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    for argv, expected in (
+        (["models"], "/v1/models"),
+        (["logs"], "admin"),
+        (["update"], "pip install -U"),
+    ):
+        assert cli.main(argv) == 0
+        assert expected in capsys.readouterr().out
