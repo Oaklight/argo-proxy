@@ -112,70 +112,45 @@ def _output_path(args: argparse.Namespace) -> Path:
     )
 
 
-def _delegate(argv: list[str]) -> int:
-    """Run an ``llm-rosetta`` command and return its exit code."""
-    import subprocess
-
-    return subprocess.call(argv)
-
-
 def _retired(message: str) -> int:
     """Print the replacement for a command the 3.x CLI no longer has."""
     print(message, flush=True)
     return 0
 
 
-def _need_extension() -> int | None:
-    """Return an error code when the Argo extension is missing, else ``None``."""
-    if launcher.extension_installed():
-        return None
-    return launcher.fail(
-        "The Argo extension is not installed; run:\n  "
-        + " ".join(launcher.install_argv(launcher.EXT_INDEX_URL))
-    )
-
-
 def _legacy_config(rest: list[str]) -> int:
-    """Answer ``argo-proxy config ...`` with its ``llm-rosetta`` replacement."""
+    """Print the ``llm-rosetta`` command that replaced ``argo-proxy config``."""
     sub = rest[0] if rest else "show"
     tail = rest[1:]
+    target = tail[0] if tail else None
+    default_config = launcher.default_gateway_config()
 
     if sub == "init":
-        missing = _need_extension()
-        return (
-            missing
-            if missing is not None
-            else _delegate(
-                [*launcher.llm_rosetta_command(), launcher.EXT_ID, "init", *tail]
-            )
+        return _retired(
+            "`argo-proxy config init` is retired. Create the config with:\n"
+            "  llm-rosetta argo init\n"
+            f"It writes {default_config}; serve it with:\n"
+            f'  llm-rosetta gateway serve --config "{default_config}"'
         )
     if sub == "migrate":
-        missing = _need_extension()
-        return (
-            missing
-            if missing is not None
-            else _delegate(
-                [*launcher.llm_rosetta_command(), launcher.EXT_ID, "migrate", *tail]
-            )
+        source = f' "{target}"' if target else ""
+        return _retired(
+            f"`argo-proxy config migrate` is retired. Run:\n"
+            f"  llm-rosetta argo migrate{source}"
         )
     if sub in ("show", "edit"):
-        missing = _need_extension()
-        config = (
-            Path(tail[0]).expanduser() if tail else launcher.default_gateway_config()
-        )
-        return (
-            missing
-            if missing is not None
-            else _delegate(
-                launcher.config_argv(config, show=sub == "show", edit=sub == "edit")
-            )
+        flag = "--show" if sub == "show" else "--edit"
+        suffix = f' "{target}"' if target else ""
+        return _retired(
+            f"`argo-proxy config {sub}` is retired. Run:\n"
+            f"  llm-rosetta argo config {flag}{suffix}"
         )
     if sub == "list":
         lines = ["Legacy files are read by `llm-rosetta argo migrate`:"]
         lines += [f"  {name}" for name in launcher.LEGACY_NAMES]
         lines += [
             "",
-            f"The gateway config is {launcher.default_gateway_config()}.",
+            f"The gateway config is {default_config}.",
             "  llm-rosetta argo config --path",
         ]
         return _retired("\n".join(lines))
@@ -183,7 +158,7 @@ def _legacy_config(rest: list[str]) -> int:
         return _retired(
             "There is no separate validator: the gateway validates the document "
             "when it loads it.\n  llm-rosetta gateway serve --config "
-            f'"{launcher.default_gateway_config()}"\n'
+            f'"{default_config}"\n'
             "Provider connectivity is the admin panel's Test action."
         )
     if sub == "env":
@@ -241,12 +216,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(config)
         return 0
     if args.show or args.edit:
-        if not launcher.extension_installed():
-            return launcher.fail(
-                "The Argo extension is not installed; run:\n  "
-                + " ".join(launcher.install_argv(args.index or launcher.EXT_INDEX_URL))
-            )
-        return _delegate(launcher.config_argv(config, show=args.show, edit=args.edit))
+        flag = "--show" if args.show else "--edit"
+        suffix = f' "{config}"' if args.output else ""
+        return _retired(f"Run:\n  llm-rosetta argo config {flag}{suffix}")
 
     if legacy is not None and not legacy.is_file():
         return launcher.fail(f"Config file not found: {legacy}")
