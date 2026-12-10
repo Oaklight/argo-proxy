@@ -22,7 +22,8 @@ classifiers = [
 # migration live in the `argo` extension.  The extension is not a PyPI
 # dependency: the guide names the index command that installs it.
 dependencies = [
-    "llm-rosetta[gateway]>=0.14.0.dev56,<0.15",
+    "llm-rosetta>=0.14.0.dev56,<0.15",
+    "llm-rosetta-gateway>=0.14.0.dev56,<0.15",
 ]
 
 [project.optional-dependencies]

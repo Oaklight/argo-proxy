@@ -45,8 +45,16 @@ FORWARDING = "forwarding"
 
 
 def default_gateway_config() -> Path:
-    """Return the path ``llm-rosetta argo migrate`` writes by default."""
-    return Path.home() / ".config" / "llm-rosetta" / GATEWAY_CONFIG_NAME
+    """Return the path ``llm-rosetta argo migrate`` writes by default.
+
+    The gateway keeps one per-user ROOT; ``LLM_ROSETTA_HOME`` moves it and the
+    command's own default follows the same resolver.  The file sits beside the
+    gateway's ``config.jsonc`` and its ``extensions/``, ``data/`` and
+    ``state/`` directories.
+    """
+    from llm_rosetta.api import paths
+
+    return paths.root() / GATEWAY_CONFIG_NAME
 
 
 def find_legacy_config(explicit: str | os.PathLike[str] | None = None) -> Path | None:
