@@ -203,7 +203,7 @@ def _legacy(argv: list[str]) -> int:
     raise AssertionError(f"unhandled legacy verb {verb!r}")  # pragma: no cover
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def _main(argv: Sequence[str] | None = None) -> int:
     """Print the migration guide, or run it with ``--run``."""
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments and arguments[0] in LEGACY_VERBS:
@@ -255,6 +255,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         no_tunnel=args.no_tunnel,
         proxy=args.proxy,
     )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the command, turning a terminal interrupt into a clean exit."""
+    try:
+        return _main(argv)
+    except (EOFError, KeyboardInterrupt):
+        print("\nCancelled.", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":  # pragma: no cover

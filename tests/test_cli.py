@@ -146,3 +146,18 @@ def test_the_remaining_verbs_name_the_new_home(
     ):
         assert cli.main(argv) == 0
         assert expected in capsys.readouterr().out
+
+
+def test_ctrl_c_during_run_exits_130(
+    legacy: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(launcher, "have_llm_rosetta", lambda: True)
+    monkeypatch.setattr(launcher, "extension_installed", lambda: True)
+
+    def interrupted(**kwargs: object) -> int:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(launcher, "run_steps", interrupted)
+
+    assert cli.main(["--run"]) == 130
+    assert "Cancelled." in capsys.readouterr().err
