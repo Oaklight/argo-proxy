@@ -1,4 +1,4 @@
-"""CLI-level tests: the migration guide, delegation and exit codes."""
+"""CLI-level tests: the guide, printed replacement commands and exit codes."""
 
 from __future__ import annotations
 
@@ -53,13 +53,13 @@ def test_path_prints_the_gateway_config_path(
     assert capsys.readouterr().out.strip() == str(target)
 
 
-def test_show_without_the_extension_names_the_install_command(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_show_prints_the_config_command(
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setattr(launcher, "extension_installed", lambda: False)
+    assert cli.main(["--show"]) == 0
 
-    assert cli.main(["--show"]) == cli.EXIT_CONFIG
-    assert "ext install argo" in capsys.readouterr().err
+    out = capsys.readouterr().out
+    assert "llm-rosetta argo config --show" in out
 
 
 def test_run_without_llm_rosetta_is_reported(
@@ -106,38 +106,27 @@ def test_serve_prints_the_guide_instead_of_treating_serve_as_a_path(
     assert "retired" in captured.err
 
 
-def test_config_init_delegates_to_argo_init(
-    monkeypatch: pytest.MonkeyPatch,
+def test_config_init_prints_the_init_command(
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    calls: list[list[str]] = []
-    monkeypatch.setattr(launcher, "extension_installed", lambda: True)
-    monkeypatch.setattr(cli, "_delegate", lambda argv: calls.append(argv) or 0)
+    assert cli.main(["config", "init"]) == 0
 
-    assert cli.main(["config", "init", "--user", "me"]) == 0
-    assert calls[0][-3:] == ["init", "--user", "me"]
+    out = capsys.readouterr().out
+    assert "llm-rosetta argo init" in out
+    assert "gateway serve --config" in out
 
 
-def test_config_init_without_the_extension_names_the_install(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_config_show_edit_and_migrate_print_their_commands(
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setattr(launcher, "extension_installed", lambda: False)
-
-    assert cli.main(["config", "init"]) == cli.EXIT_CONFIG
-    assert "ext install argo" in capsys.readouterr().err
-
-
-def test_config_show_and_migrate_delegate_to_the_extension(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    calls: list[list[str]] = []
-    monkeypatch.setattr(launcher, "extension_installed", lambda: True)
-    monkeypatch.setattr(cli, "_delegate", lambda argv: calls.append(argv) or 0)
-
     assert cli.main(["config", "show"]) == 0
-    assert "--show" in calls[0] and "config" in calls[0]
+    assert "llm-rosetta argo config --show" in capsys.readouterr().out
+
+    assert cli.main(["config", "edit", "/tmp/x.jsonc"]) == 0
+    assert 'llm-rosetta argo config --edit "/tmp/x.jsonc"' in capsys.readouterr().out
 
     assert cli.main(["config", "migrate", "old.yaml"]) == 0
-    assert calls[1][-2:] == ["migrate", "old.yaml"]
+    assert 'llm-rosetta argo migrate "old.yaml"' in capsys.readouterr().out
 
 
 def test_config_env_explains_the_base_url_replacement(
