@@ -7,7 +7,7 @@ name = "argo-proxy"
 # version = "2.7.8"
 dynamic = ["version"]
 authors = [{ name = "Peng Ding", email = "oaklight@gmx.com" }]
-description = "Proxy server to Argo API, OpenAI format compatible"
+description = "Migrate an argo-proxy deployment to llm-rosetta"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -18,24 +18,22 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
+# The proxy is llm-rosetta-gateway; the Argo shims, the tunnel and the
+# migration live in the `argo` extension.  The extension is not a PyPI
+# dependency: the guide names the index command that installs it.
 dependencies = [
-    # dev19 renames the Argo shims; dev21 removes them; dev25 splits out the gateway.
-    "llm-rosetta[gateway]>=0.14.0.dev17,<0.14.0.dev19",
+    "llm-rosetta[gateway]>=0.14.0.dev56,<0.15",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "agentabi>=0.2.1",
     "ruff==0.15.20",
     "ty==0.0.54",
-    "complexipy==5.6.1",
     "build>=1.2.2.post1",
     "twine>=6.1.0",
 ]
 test = [
-    "agentabi>=0.2.1",
     "pytest>=7.0.0",
-    "pytest-asyncio>=0.21.0",
 ]
 all = ["argo-proxy[dev,test]"]
 
@@ -46,20 +44,19 @@ Issuses = "https://github.com/Oaklight/argo-openai-proxy/issues"
 
 [project.scripts]
 argo-proxy = "argoproxy.cli:main"
-argo-proxy-launch = "argoproxy.launcher:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-"argoproxy" = ["py.typed", "static/*.js", "static/*.css"]
+"argoproxy" = ["py.typed"]
 
 [tool.setuptools.dynamic]
 version = { attr = "argoproxy.__version__" }
 
 [tool.ruff]
 target-version = "py310"
-exclude = ["dev_scripts", "test", "**/_vendor"]
+exclude = ["dev_scripts", "test"]
 force-exclude = true
 
 [tool.ruff.lint]
