@@ -220,13 +220,15 @@ def guide(
 ) -> str:
     """Return the full migration guide, as text."""
     install = "llm-rosetta ext install argo --index " + index
-    if legacy is not None:
-        migrate = f'llm-rosetta argo migrate "{legacy}" --output "{config}"'
-    else:
-        migrate = f'llm-rosetta argo migrate <legacy-config.yaml> --output "{config}"'
     proxy_hint = proxy or "socks5://127.0.0.1:10801"
+    if legacy is not None:
+        config_step = "Migrate the legacy config:"
+        config_command = f'llm-rosetta argo migrate "{legacy}" --output "{config}"'
+    else:
+        config_step = "Create the gateway config (interactive):"
+        config_command = f'llm-rosetta argo init --output "{config}"'
     if not no_tunnel:
-        migrate += f" --proxy {proxy_hint}"
+        config_command += f" --proxy {proxy_hint}"
 
     serve = f'llm-rosetta gateway serve --config "{config}"'
     if host:
@@ -258,7 +260,7 @@ def guide(
             "llm-rosetta argo tunnel start",
             f"llm-rosetta argo tunnel proxy-url   # the URL --proxy takes ({proxy_hint})",
         )
-    add("Migrate the legacy config:", migrate)
+    add(config_step, config_command)
     add("Stop the old server:", *stop_service_notice(port).splitlines())
     add("Start the gateway:", serve)
 

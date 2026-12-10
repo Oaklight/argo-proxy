@@ -202,3 +202,14 @@ def test_run_steps_accepts_an_explicit_proxy_without_a_tunnel(
     )
 
     assert code == 0
+
+
+def test_guide_offers_init_when_there_is_no_legacy_file(tmp_path: Path) -> None:
+    text = launcher.guide(
+        legacy=None,
+        config=tmp_path / "argo.jsonc",
+        index="i",
+        no_tunnel=True,
+    )
+    assert "llm-rosetta argo init" in text
+    assert "argo migrate <legacy-config.yaml>" not in text
