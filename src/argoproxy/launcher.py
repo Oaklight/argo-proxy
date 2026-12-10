@@ -39,7 +39,7 @@ LEGACY_NAMES = (
     "~/.argoproxy/config.yaml",
 )
 #: What the migration writes when no ``--output`` is given.
-GATEWAY_CONFIG_NAME = "argo.jsonc"
+GATEWAY_CONFIG_NAME = "config.jsonc"
 #: The tunnel state in which a request can be served.
 FORWARDING = "forwarding"
 
@@ -48,9 +48,9 @@ def default_gateway_config() -> Path:
     """Return the path ``llm-rosetta argo migrate`` writes by default.
 
     The gateway keeps one per-user ROOT; ``LLM_ROSETTA_HOME`` moves it and the
-    command's own default follows the same resolver.  The file sits beside the
-    gateway's ``config.jsonc`` and its ``extensions/``, ``data/`` and
-    ``state/`` directories.
+    command's own default follows the same resolver.  It is the gateway's one
+    config file, beside its ``extensions/``, ``data/`` and ``state/``
+    directories.
     """
     from llm_rosetta.api import paths
 

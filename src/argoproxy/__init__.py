@@ -7,6 +7,6 @@ old deployment onto the gateway.  The 3.x server remains available at tag
 ``v3.3.3``.
 """
 
-__version__ = "4.0.0"
+__version__ = "4.0.1"
 
 __all__ = ["__version__"]

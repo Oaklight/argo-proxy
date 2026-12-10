@@ -53,8 +53,12 @@ The admin panel is at `http://<host>:<port>/admin`.
 
 The translation is owned by the extension, not by this package: the proxy
 shells out to `llm-rosetta argo migrate`, so there is one implementation to
-maintain. `--run`, or the command printed in the guide, writes
-`~/.local/share/llm-rosetta/argo.jsonc` on Linux (mode `0600`), beside the gateway's `config.jsonc`; `LLM_ROSETTA_HOME` moves the whole ROOT.
+maintain. `--run`, or the command printed in the guide, merges into the
+gateway's one config file, `~/.local/share/llm-rosetta/config.jsonc` on Linux
+(mode `0600`); `LLM_ROSETTA_HOME` moves the whole ROOT. A fresh setup is the
+same file: `llm-rosetta gateway init` followed by `llm-rosetta argo init` writes
+it, models and keys are added in the admin panel, and `llm-rosetta gateway
+update` updates the installation.
 
 The legacy search order is the old server's:
 
@@ -87,7 +91,7 @@ llm-rosetta argo tunnel start
 llm-rosetta argo tunnel proxy-url    # socks5://127.0.0.1:10801
 
 llm-rosetta argo migrate config.yaml --proxy socks5://127.0.0.1:10801
-llm-rosetta gateway serve --config ~/.local/share/llm-rosetta/argo.jsonc
+llm-rosetta gateway serve --config ~/.local/share/llm-rosetta/config.jsonc
 ```
 
 `--run` refuses to start unless the tunnel reports `forwarding`, unless you
